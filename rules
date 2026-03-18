@@ -1,0 +1,128 @@
+rules_version = '2';
+service mysql_service {
+    match / databases / { database } / documents {
+    // ===============================================================
+    // Assumed Data
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: userId (Auth UID)
+    // Fields:
+    //   - uid: string (required)
+    //   - name: string (required)
+    //   - email: string (required)
+    //   - role: string (required, 'worker' or 'admin')
+    //   - faceRegistered: bool
+    //   - fingerprintRegistered: bool
+    //
+    // Collection: attendance
+    // Document ID: auto-generated
+    // Fields:
+    //   - userId: string (required)
+    //   - userName: string
+    //   - timestamp: timestamp (required)
+    //   - type: string (required, 'clock-in' or 'clock-out')
+    //   - latitude: number (required)
+    //   - longitude: number (required)
+    //   - status: string (required, 'success' or 'failed')
+    //   - attendanceStatus: string (required, 'Hadir', 'Izin', 'Tidak Hadir')
+    //   - reason: string
+    //   - officeId: string
+    //
+    // Collection: permits
+    // Document ID: auto-generated
+    // Fields:
+    //   - userId: string (required)
+    //   - userName: string
+    //   - date: string (required, YYYY-MM-DD)
+    //   - type: string (required, 'Sakit', 'Izin', 'Cuti')
+    //   - description: string (required)
+    //   - status: string (required, 'pending', 'approved', 'rejected')
+    //   - createdAt: timestamp
+    //
+    // Collection: offices
+    // Document ID: auto-generated
+    // Fields:
+    //   - name: string (required)
+    //   - latitude: number (required)
+    //   - longitude: number (required)
+    //   - radius: number (required)
+    //
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "Edoerpino7@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'name', 'email', 'role']) &&
+             data.uid is string &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.email is string &&
+             data.role in ['worker', 'admin'];
+    }
+
+    function isValidAttendance(data) {
+      return data.keys().hasAll(['userId', 'timestamp', 'type', 'latitude', 'longitude', 'status', 'attendanceStatus']) &&
+             data.userId == request.auth.uid &&
+             data.timestamp is timestamp &&
+             data.type in ['clock-in', 'clock-out'] &&
+             data.latitude is number &&
+             data.longitude is number &&
+             data.status in ['success', 'failed'] &&
+             data.attendanceStatus in ['Hadir', 'Izin', 'Tidak Hadir'];
+    }
+
+    function isValidPermit(data) {
+      return data.keys().hasAll(['userId', 'date', 'type', 'description', 'status']) &&
+             data.userId == request.auth.uid &&
+             data.date is string &&
+             data.type in ['Sakit', 'Izin', 'Cuti'] &&
+             data.description is string && data.description.size() > 0 &&
+             data.status in ['pending', 'approved', 'rejected'];
+    }
+
+    function isValidOffice(data) {
+      return data.keys().hasAll(['name', 'latitude', 'longitude', 'radius']) &&
+             data.name is string && data.name.size() > 0 &&
+             data.latitude is number &&
+             data.longitude is number &&
+             data.radius is number && data.radius > 0;
+    }
+
+    // Rules
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data) && request.resource.data.role == 'worker';
+      allow update: if (isOwner(userId) && isValidUser(request.resource.data) && request.resource.data.role == resource.data.role) || isAdmin();
+    }
+
+    match /attendance/{recordId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && isValidAttendance(request.resource.data);
+      allow update, delete: if isAdmin();
+    }
+
+    match /permits/{permitId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && isValidPermit(request.resource.data);
+      allow update, delete: if isAdmin();
+    }
+
+    match /offices/{officeId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin() && isValidOffice(request.resource.data);
+    }
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Worker or Admin profile",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["worker", "admin"] },
+        "faceRegistered": { "type": "boolean" },
+        "fingerprintRegistered": { "type": "boolean" }
+      },
+      "required": ["uid", "name", "email", "role"]
+    },
+    "Attendance": {
+      "title": "Attendance",
+      "description": "Daily attendance record",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "type": { "type": "string", "enum": ["clock-in", "clock-out"] },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "status": { "type": "string", "enum": ["success", "failed"] },
+        "attendanceStatus": { "type": "string", "enum": ["Hadir", "Izin", "Tidak Hadir"] },
+        "reason": { "type": "string" },
+        "officeId": { "type": "string" }
+      },
+      "required": ["userId", "timestamp", "type", "latitude", "longitude", "status", "attendanceStatus"]
+    },
+    "Permit": {
+      "title": "Permit",
+      "description": "Leave or permit request",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "date": { "type": "string", "format": "date" },
+        "type": { "type": "string", "enum": ["Sakit", "Izin", "Cuti"] },
+        "description": { "type": "string" },
+        "attachmentUrl": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "date", "type", "description", "status"]
+    },
+    "Office": {
+      "title": "Office",
+      "description": "Office location for geofencing",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "radius": { "type": "number", "description": "Allowed radius in meters" }
+      },
+      "required": ["name", "latitude", "longitude", "radius"]
+    }
+  },
+  "store": {
+    "/users/{userId}": { "schema": "User", "description": "User profiles" },
+    "/attendance/{recordId}": { "schema": "Attendance", "description": "Attendance logs" },
+    "/offices/{officeId}": { "schema": "Office", "description": "Office locations" }
+  }
+}

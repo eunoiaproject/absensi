@@ -1,0 +1,5 @@
+{
+  "name": "Absensi Pegawai",
+  "description": "A professional attendance system with biometric verification (Face & Fingerprint) and GPS geofencing.",
+  "requestFramePermissions": ["camera", "geolocation"]
+}
